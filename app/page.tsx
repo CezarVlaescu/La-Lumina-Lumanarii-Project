@@ -156,9 +156,9 @@ export default async function Home() {
               </Link>
             </div>
             <div className="hero__proof">
-              <span>Loturi mici</span>
-              <span>Pictate manual</span>
-              <span>Fotografii reale</span>
+              <span>Lumânări artizanale</span>
+              <span>Create cu dragoste</span>
+              <span>Arome unice</span>
             </div>
           </div>
         </div>
@@ -170,10 +170,10 @@ export default async function Home() {
 
       <section className="trust-strip">
         <div className="page-shell trust-strip__inner">
-          <div><span className="trust-icon">✦</span><div><strong>Turnate manual</strong><p>Realizate în loturi mici</p></div></div>
-          <div><span className="trust-icon">◌</span><div><strong>Pictate individual</strong><p>Fiecare piesă are mici diferențe</p></div></div>
-          <div><span className="trust-icon">♧</span><div><strong>Fotografii reale</strong><p>Vezi produsul pe care îl alegi</p></div></div>
-          <div><span className="trust-icon">◇</span><div><strong>Colecții de sezon</strong><p>Modele pentru sărbători și cadouri</p></div></div>
+          <div><span className="trust-icon">✦</span><div><strong>Calitate</strong><p>Mix din ceara și arome atent selecționate</p></div></div>
+          <div><span className="trust-icon">◌</span><div><strong>Artă</strong><p>Ne interesează fiecare detaliu</p></div></div>
+          <div><span className="trust-icon">♧</span><div><strong>Unicitate</strong><p>Fiecare lumânare spune o poveste</p></div></div>
+          <div><span className="trust-icon">◇</span><div><strong>Pasiune</strong><p>Iubim lumânările și evidențiem asta</p></div></div>
         </div>
       </section>
 

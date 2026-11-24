@@ -474,7 +474,7 @@ function Footer({ storeProfile }: { storeProfile: StoreProfile }) {
           <p className="eyebrow eyebrow--gold">Scrisori din atelier</p>
           <h2 id="newsletter-title">Noutăți pentru fiecare anotimp.</h2>
           <p>
-            Colecții noi, povești din atelier și campanii de sezon — rar și cu rost.
+            Colecții noi, povești din atelier și campanii de sezon.
           </p>
         </div>
         <NewsletterForm />
@@ -492,7 +492,6 @@ function Footer({ storeProfile }: { storeProfile: StoreProfile }) {
             />
             <span>La Lumina Lumânării</span>
           </Link>
-          <p>Lumânări artizanale, turnate în loturi mici în România.</p>
         </div>
         <div>
           <h3>Magazin</h3>
@@ -522,8 +521,8 @@ function Footer({ storeProfile }: { storeProfile: StoreProfile }) {
       </div>
       <div className="footer__bottom page-shell">
         <span>© 2026 {storeProfile.brandName || "La Lumina Lumânării"}</span>
-        <span>{legalSummary || "Magazin în pregătire pentru lansare."}</span>
-        <span>Realizate manual, în loturi mici.</span>
+        <span>{legalSummary || ""}</span>
+        <span>Lumânări artizanale.</span>
       </div>
     </footer>
   );

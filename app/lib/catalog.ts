@@ -651,7 +651,7 @@ export const collections = [
   },
   {
     name: "Iarnă",
-    description: "Lumini inspirate de zăpadă, seri liniștite și povești spuse la căldură.",
+    description: "Lumini inspirate de zăpadă, seri liniștite și povești spuse la lumina lumânării.",
     image: "/images/products/christmas/gingerbread-white-02-lifestyle.png",
     href: "/lumanari?tema=iarna",
   },
