@@ -14,6 +14,7 @@ import { getHomepageSettings } from "../lib/homepage-settings";
 import { getNewsletterSubscribers } from "../lib/newsletter-repository";
 import { getMarketingOverview } from "../lib/marketing-email-service";
 import { getCandleCustomizerSettings } from "../lib/customizer-repository";
+import { getScentGuideSettings } from "../lib/scent-guide-repository";
 
 export const metadata: Metadata = {
   title: "Administrare",
@@ -34,6 +35,7 @@ export default async function AdminPage() {
     initialHomepageSettings,
     initialNewsletterSubscribers,
     initialCustomizerSettings,
+    initialScentGuideSettings,
   ] = await Promise.all([
     getAdminProducts(),
     getAdminOrders(),
@@ -44,6 +46,7 @@ export default async function AdminPage() {
     getHomepageSettings(),
     getNewsletterSubscribers(),
     getCandleCustomizerSettings(),
+    getScentGuideSettings(),
   ]);
   const initialMarketingOverview = await getMarketingOverview(
     initialNewsletterSubscribers,
@@ -67,6 +70,7 @@ export default async function AdminPage() {
       initialMarketingOverview={initialMarketingOverview}
       initialNewsletterSubscribers={initialNewsletterSubscribers.slice(0, 100)}
       initialCustomizerSettings={initialCustomizerSettings}
+      initialScentGuideSettings={initialScentGuideSettings}
       initialLaunchReadiness={initialLaunchReadiness}
       userName={user.fullName ?? user.displayName}
       signOutHref={accountSignOutPath("/")}

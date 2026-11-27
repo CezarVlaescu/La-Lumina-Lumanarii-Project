@@ -2,6 +2,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowIcon } from "./components/icons";
 import { ProductCard } from "./components/product-card";
+import { canShowScentGuide } from "./lib/scent-guide";
+import { getScentGuideSettings } from "./lib/scent-guide-repository";
 import {
   allCollectionThemes,
   collections,
@@ -86,12 +88,14 @@ export default async function Home() {
     homepageSettings,
     orders,
     customizerSettings,
+    scentGuideSettings,
   ] = await Promise.all([
     getStoreProducts(),
     getHeroSettings(),
     getHomepageSettings(),
     getAdminOrders(),
     getCandleCustomizerSettings(),
+    getScentGuideSettings(),
   ]);
   const hero = resolveActiveHero(heroSettings);
   const activeCollection = allCollectionThemes.find(
@@ -358,14 +362,14 @@ export default async function Home() {
         </section>
       )}
 
-      {products.length >= 3 && (
+      {canShowScentGuide(scentGuideSettings, products) && (
         <section className="scent-quiz">
           <div className="scent-quiz__orb scent-quiz__orb--one" />
           <div className="scent-quiz__orb scent-quiz__orb--two" />
           <div className="scent-quiz__content">
             <p className="eyebrow eyebrow--gold">Ghid de alegere</p>
             <h2>Nu știi ce model să alegi?</h2>
-            <p>Răspunde la trei întrebări despre decor, formă și culori.</p>
+            <p>Răspunde la trei întrebări și descoperă un model potrivit pentru tine.</p>
             <Link className="button button--primary" href="/ghid-parfum">Începe ghidul <ArrowIcon /></Link>
           </div>
         </section>

@@ -35,12 +35,15 @@ import type { MarketingOverview } from "../lib/marketing-email-service";
 import type { NewsletterSubscriber } from "../lib/newsletter-model";
 import type { CandleCustomizerSettings } from "../lib/candle-customizer";
 import { AdminCustomizerSettings } from "./admin-customizer-settings";
+import { AdminScentGuide } from "./admin-scent-guide";
+import type { ScentGuideSettings } from "../lib/scent-guide";
 
 type AdminTab =
   | "overview"
   | "launch"
   | "products"
   | "customizer"
+  | "scent-guide"
   | "collections"
   | "orders"
   | "shipping"
@@ -56,6 +59,7 @@ const tabLabels: Record<AdminTab, string> = {
   launch: "Centru de lansare",
   products: "Produse",
   customizer: "Personalizare",
+  "scent-guide": "Ghid de alegere",
   collections: "Colecții",
   orders: "Comenzi",
   shipping: "Livrare",
@@ -78,6 +82,7 @@ type AdminDashboardProps = {
   initialMarketingOverview: MarketingOverview;
   initialNewsletterSubscribers: NewsletterSubscriber[];
   initialCustomizerSettings: CandleCustomizerSettings;
+  initialScentGuideSettings: ScentGuideSettings;
   initialLaunchReadiness: LaunchReadiness;
   userName: string;
   signOutHref: string;
@@ -94,6 +99,7 @@ export function AdminDashboard({
   initialMarketingOverview,
   initialNewsletterSubscribers,
   initialCustomizerSettings,
+  initialScentGuideSettings,
   initialLaunchReadiness,
   userName,
   signOutHref,
@@ -115,6 +121,7 @@ export function AdminDashboard({
   const [customizerSettings, setCustomizerSettings] = useState(
     initialCustomizerSettings,
   );
+  const [scentGuideSettings, setScentGuideSettings] = useState(initialScentGuideSettings);
   const incompleteProducts = products.filter(
     (product) =>
       product.price === null ||
@@ -163,7 +170,7 @@ export function AdminDashboard({
         <nav aria-label="Administrare magazin">
           {(Object.keys(tabLabels) as AdminTab[]).map((item) => (
             <button className={tab === item ? "admin-nav admin-nav--active" : "admin-nav"} onClick={() => setTab(item)} key={item}>
-              <i>{item === "overview" ? "⌂" : item === "launch" ? "↗" : item === "products" ? "□" : item === "customizer" ? "✎" : item === "collections" ? "⌘" : item === "orders" ? "≡" : item === "shipping" ? "◇" : item === "homepage" ? "◫" : item === "hero" ? "✦" : item === "store" ? "◎" : item === "messages" ? "✉" : item === "campaigns" ? "@" : "⇄"}</i>
+              <i>{item === "overview" ? "⌂" : item === "launch" ? "↗" : item === "products" ? "□" : item === "customizer" ? "✎" : item === "scent-guide" ? "?" : item === "collections" ? "⌘" : item === "orders" ? "≡" : item === "shipping" ? "◇" : item === "homepage" ? "◫" : item === "hero" ? "✦" : item === "store" ? "◎" : item === "messages" ? "✉" : item === "campaigns" ? "@" : "⇄"}</i>
               {tabLabels[item]}
             </button>
           ))}
@@ -250,6 +257,10 @@ export function AdminDashboard({
 
         {tab === "orders" && (
           <AdminOrders orders={orders} onChange={setOrders} />
+        )}
+
+        {tab === "scent-guide" && (
+          <AdminScentGuide products={products} settings={scentGuideSettings} onSave={setScentGuideSettings} />
         )}
 
         {tab === "shipping" && (

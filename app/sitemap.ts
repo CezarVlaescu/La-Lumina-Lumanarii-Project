@@ -1,5 +1,7 @@
 import type { MetadataRoute } from "next";
 import { getStoreProducts } from "./lib/catalog-repository";
+import { canShowScentGuide } from "./lib/scent-guide";
+import { getScentGuideSettings } from "./lib/scent-guide-repository";
 import { absoluteSiteUrl } from "./lib/site-config";
 
 export const dynamic = "force-dynamic";
@@ -20,8 +22,8 @@ const staticRoutes = [
 ] as const;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getStoreProducts();
-  const routes = products.length >= 3
+  const [products, guide] = await Promise.all([getStoreProducts(), getScentGuideSettings()]);
+  const routes = canShowScentGuide(guide, products)
     ? [...staticRoutes, "/ghid-parfum"]
     : staticRoutes;
   return [
