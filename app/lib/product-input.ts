@@ -1,4 +1,5 @@
 import type { Product, ProductVariant } from "./catalog";
+import { CATALOG_MULTICOLOR } from "./catalog-colors";
 
 const categories: Product["category"][] = [
   "Decorativă",
@@ -77,6 +78,9 @@ function variants(value: unknown): ProductVariant[] | undefined {
   }
 
   for (const [index, variant] of parsed.entries()) {
+    if (variant.primaryColorId === CATALOG_MULTICOLOR.id) {
+      throw new Error(`Multicolor este disponibil doar ca alegere secundară (varianta ${index + 1}).`);
+    }
     if (
       variant.primaryColorId &&
       variant.primaryColorId === variant.secondaryColorId
@@ -131,6 +135,9 @@ export function parseProductInput(value: unknown): Product {
       : [];
   const primaryColorId = optionalText(candidate.primaryColorId);
   const secondaryColorId = optionalText(candidate.secondaryColorId);
+  if (primaryColorId === CATALOG_MULTICOLOR.id) {
+    throw new Error("Multicolor este disponibil doar ca alegere secundară.");
+  }
   if (primaryColorId && primaryColorId === secondaryColorId) {
     throw new Error(
       "Produsul nu poate avea aceeași culoare principală și secundară.",

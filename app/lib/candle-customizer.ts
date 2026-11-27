@@ -1,4 +1,5 @@
 import { getProductScentIds, type Product, type ProductVariant } from "./catalog";
+import { resolveCatalogSecondaryColor } from "./catalog-colors";
 
 export type CustomizerColor = {
   id: string;
@@ -261,9 +262,7 @@ export function resolveCatalogProductAttributes(
     primaryColor: product.primaryColorId
       ? settings.colors.find((entry) => entry.id === product.primaryColorId)
       : undefined,
-    secondaryColor: product.secondaryColorId
-      ? settings.colors.find((entry) => entry.id === product.secondaryColorId)
-      : undefined,
+    secondaryColor: resolveCatalogSecondaryColor(settings.colors, product.secondaryColorId),
   };
 }
 
@@ -295,9 +294,7 @@ export function resolveProductVariantColors(
     primaryColor: primaryColorId
       ? settings.colors.find((color) => color.id === primaryColorId)
       : undefined,
-    secondaryColor: secondaryColorId
-      ? settings.colors.find((color) => color.id === secondaryColorId)
-      : undefined,
+    secondaryColor: resolveCatalogSecondaryColor(settings.colors, secondaryColorId),
   };
 }
 

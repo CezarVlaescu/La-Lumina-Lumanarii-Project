@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import type { Product } from "../lib/catalog";
+import { catalogColorSwatchStyle } from "../lib/catalog-colors";
 import {
   getCatalogProductScents,
   resolveProductVariantColors,
@@ -191,9 +192,7 @@ export function ProductDetail({
                   <article className="product-attribute">
                     <i
                       className="product-attribute__swatch"
-                      style={{
-                        backgroundColor: secondaryColor.hex,
-                      }}
+                      style={catalogColorSwatchStyle(secondaryColor)}
                       aria-hidden="true"
                     />
                     <div>
@@ -232,7 +231,7 @@ export function ProductDetail({
                       <span className="variant-option__swatches" aria-hidden="true">
                         <i style={{ backgroundColor: colors.primaryColor?.hex ?? variant.swatch }} />
                         {colors.secondaryColor && (
-                          <i style={{ backgroundColor: colors.secondaryColor.hex }} />
+                          <i style={catalogColorSwatchStyle(colors.secondaryColor)} />
                         )}
                       </span>
                       <span>{label}</span>

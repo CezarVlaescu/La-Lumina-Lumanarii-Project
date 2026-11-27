@@ -4,6 +4,11 @@ import Image from "next/image";
 import { useMemo, useState } from "react";
 import type { Product, ProductVariant } from "../lib/catalog";
 import { formatPrice } from "../lib/catalog";
+import {
+  CATALOG_MULTICOLOR,
+  catalogColorSwatchStyle,
+  resolveCatalogSecondaryColor,
+} from "../lib/catalog-colors";
 import type { ManagedProduct } from "../lib/catalog-repository";
 import type { CandleCustomizerSettings } from "../lib/candle-customizer";
 
@@ -346,11 +351,10 @@ export function AdminProducts({
         (entry) => entry.id === draft.primaryColorId,
       )
     : undefined;
-  const selectedSecondaryColor = draft?.secondaryColorId
-    ? customizerSettings.colors.find(
-        (entry) => entry.id === draft.secondaryColorId,
-      )
-    : undefined;
+  const selectedSecondaryColor = resolveCatalogSecondaryColor(
+    customizerSettings.colors,
+    draft?.secondaryColorId,
+  );
 
   return (
     <>
@@ -588,6 +592,7 @@ export function AdminProducts({
                       }
                     >
                       <option value="">Fără culoare secundară</option>
+                      <option value={CATALOG_MULTICOLOR.id}>{CATALOG_MULTICOLOR.name}</option>
                       {customizerSettings.colors.map((color) => (
                         <option
                           value={color.id}
@@ -620,7 +625,7 @@ export function AdminProducts({
                   </div>
                   <div>
                     {selectedSecondaryColor ? (
-                      <i style={{ backgroundColor: selectedSecondaryColor.hex }} />
+                      <i style={catalogColorSwatchStyle(selectedSecondaryColor)} aria-hidden="true" />
                     ) : (
                       <i className="admin-product-attribute-preview__empty" />
                     )}
@@ -667,8 +672,9 @@ export function AdminProducts({
                     const primaryColor = customizerSettings.colors.find(
                       (color) => color.id === variant.primaryColorId,
                     );
-                    const secondaryColor = customizerSettings.colors.find(
-                      (color) => color.id === variant.secondaryColorId,
+                    const secondaryColor = resolveCatalogSecondaryColor(
+                      customizerSettings.colors,
+                      variant.secondaryColorId,
                     );
                     const usedByAnotherVariant = new Set(
                       (draft.variants ?? [])
@@ -718,6 +724,7 @@ export function AdminProducts({
                             }
                           >
                             <option value="">Fără culoare secundară</option>
+                            <option value={CATALOG_MULTICOLOR.id}>{CATALOG_MULTICOLOR.name}</option>
                             {customizerSettings.colors.map((color) => (
                               <option
                                 value={color.id}
@@ -746,7 +753,7 @@ export function AdminProducts({
                         </div>
                         <div>
                           {secondaryColor ? (
-                            <i style={{ backgroundColor: secondaryColor.hex }} />
+                            <i style={catalogColorSwatchStyle(secondaryColor)} aria-hidden="true" />
                           ) : (
                             <i className="admin-product-attribute-preview__empty" />
                           )}
