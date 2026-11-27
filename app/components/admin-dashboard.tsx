@@ -262,6 +262,7 @@ export function AdminDashboard({
         {tab === "homepage" && (
           <AdminHomepageSettings
             products={products}
+            heroSettings={heroSettings}
             settings={homepageSettings}
             onChange={setHomepageSettings}
           />

@@ -3,17 +3,90 @@
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { isStorefrontProductComplete } from "../lib/catalog";
 import type { ManagedProduct } from "../lib/catalog-repository";
+import type { HeroSettings } from "../lib/hero-settings";
+import {
+  HOMEPAGE_PRODUCT_LIMIT,
+  normalizeHomepageProductSlugs,
+} from "../lib/homepage-product-selection";
 import type { HomepageSettings } from "../lib/homepage-settings";
 
 type AdminHomepageSettingsProps = {
   products: ManagedProduct[];
+  heroSettings: HeroSettings;
   settings: HomepageSettings;
   onChange: (settings: HomepageSettings) => void;
 };
 
+function ProductSelectionFields({
+  products,
+  slugs,
+  disabled,
+  onChange,
+}: {
+  products: ManagedProduct[];
+  slugs: string[];
+  disabled: boolean;
+  onChange: (slugs: string[]) => void;
+}) {
+  return (
+    <div className="admin-form-grid">
+      {Array.from({ length: HOMEPAGE_PRODUCT_LIMIT }, (_, index) => {
+        const slug = slugs[index] ?? "";
+        return (
+          <div className="admin-field admin-field--wide" key={index}>
+            <label className="admin-field">
+              <span>Poziția {index + 1}</span>
+              <select
+                disabled={disabled || index > slugs.length}
+                value={slug}
+                onChange={(event) => {
+                  const next = [...slugs];
+                  next[index] = event.target.value;
+                  onChange(normalizeHomepageProductSlugs(next));
+                }}
+              >
+                <option value="">— Niciun produs —</option>
+                {slug && !products.some((product) => product.slug === slug) && (
+                  <option value={slug} disabled>{slug} · indisponibil</option>
+                )}
+                {products.map((product) => (
+                  <option
+                    key={product.slug}
+                    value={product.slug}
+                    disabled={product.slug !== slug && slugs.includes(product.slug)}
+                  >
+                    {product.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {slug && index > 0 && (
+              <button
+                type="button"
+                className="admin-secondary"
+                disabled={disabled}
+                onClick={() => {
+                  const next = [...slugs];
+                  [next[index - 1], next[index]] = [next[index], next[index - 1]];
+                  onChange(next);
+                }}
+                aria-label={`Mută produsul de la poziția ${index + 1} mai sus`}
+              >
+                Mută mai sus ↑
+              </button>
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
 export function AdminHomepageSettings({
   products,
+  heroSettings,
   settings,
   onChange,
 }: AdminHomepageSettingsProps) {
@@ -22,6 +95,15 @@ export function AdminHomepageSettings({
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [themeId, setThemeId] = useState(heroSettings.manualThemeId || "standard");
+  const publishedProducts = useMemo(
+    () => products.filter((product) =>
+      product.status === "published" && isStorefrontProductComplete(product),
+    ),
+    [products],
+  );
+  const themeProducts = themeId === "standard" ? publishedProducts :
+    publishedProducts.filter((product) => product.themes.includes(themeId));
   const selectedProduct = useMemo(
     () => products.find((product) => product.slug === draft.weeklyOffer.productSlug),
     [draft.weeklyOffer.productSlug, products],
@@ -76,10 +158,9 @@ export function AdminHomepageSettings({
       <div className="admin-infrastructure__hero">
         <div>
           <p className="eyebrow eyebrow--gold">Homepage</p>
-          <h2>Controlează oferta săptămânii.</h2>
+          <h2>Alege ce apare pe prima pagină.</h2>
           <p>
-            Selectează produsul, perioada, reducerea și textele care apar în
-            secțiunea dedicată de pe prima pagină.
+            Gestionează produsele afișate și oferta săptămânii.
           </p>
         </div>
         <button className="admin-primary" disabled={busy} onClick={save}>
@@ -87,8 +168,58 @@ export function AdminHomepageSettings({
         </button>
       </div>
 
-      {notice && <p className="admin-alert admin-alert--success">{notice}</p>}
-      {error && <p className="admin-alert admin-alert--error">{error}</p>}
+      {notice && <p className="admin-alert admin-alert--success" role="status">{notice}</p>}
+      {error && <p className="admin-alert admin-alert--error" role="alert">{error}</p>}
+
+      <div className="admin-homepage-layout">
+        <section className="admin-panel" aria-labelledby="homepage-collection-products">
+          <div className="admin-panel__heading">
+            <div>
+              <p>Colecția sezonieră</p>
+              <h2 id="homepage-collection-products">Descoperă colecția</h2>
+            </div>
+          </div>
+          <p className="admin-collections-panel__intro">
+            Alege până la trei produse din colecția temei selectate. Fiecare temă își păstrează propria listă.
+            Dacă nu alegi niciun produs, selecția este automată.
+          </p>
+          <label className="admin-field">
+            <span>Tema pentru care alegi produsele</span>
+            <select value={themeId} onChange={(event) => setThemeId(event.target.value)} disabled={busy}>
+              {heroSettings.themes.map((theme) => (
+                <option key={theme.id} value={theme.id}>{theme.name}</option>
+              ))}
+            </select>
+          </label>
+          <ProductSelectionFields
+            products={themeProducts}
+            slugs={draft.collectionProductSlugs[themeId] ?? []}
+            disabled={busy}
+            onChange={(slugs) => setDraft((current) => ({
+              ...current,
+              collectionProductSlugs: { ...current.collectionProductSlugs, [themeId]: slugs },
+            }))}
+          />
+        </section>
+
+        <section className="admin-panel" aria-labelledby="homepage-atelier-products">
+          <div className="admin-panel__heading">
+            <div>
+              <p>Recomandări</p>
+              <h2 id="homepage-atelier-products">Alese din atelier</h2>
+            </div>
+          </div>
+          <p className="admin-collections-panel__intro">
+            Alege până la trei produse publicate, din orice colecție. Lasă selecția goală pentru a păstra recomandările automate.
+          </p>
+          <ProductSelectionFields
+            products={publishedProducts}
+            slugs={draft.atelierProductSlugs}
+            disabled={busy}
+            onChange={(slugs) => setDraft((current) => ({ ...current, atelierProductSlugs: slugs }))}
+          />
+        </section>
+      </div>
 
       <div className="admin-homepage-layout">
         <section className="admin-panel admin-homepage-preview">

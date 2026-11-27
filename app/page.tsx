@@ -23,6 +23,7 @@ import {
 import { getAdminOrders } from "./lib/order-repository";
 import type { AdminOrder } from "./lib/order-types";
 import { getCandleCustomizerSettings } from "./lib/customizer-repository";
+import { resolveHomepageProductSelection } from "./lib/homepage-product-selection";
 
 export const dynamic = "force-dynamic";
 
@@ -96,11 +97,22 @@ export default async function Home() {
   const activeCollection = allCollectionThemes.find(
     (collection) => collection.slug === hero.id,
   );
-  const selectedThemeProducts = themeProducts(products, hero);
-  const { products: bestSellers, hasSales } = bestSellingProducts(
-    products,
-    orders,
+  const manualCollectionProducts = resolveHomepageProductSelection(
+    homepageSettings.collectionProductSlugs[hero.id],
+    hero.id === "standard"
+      ? products
+      : products.filter((product) => product.themes.includes(hero.id)),
   );
+  const selectedThemeProducts = manualCollectionProducts.length
+    ? manualCollectionProducts
+    : themeProducts(products, hero);
+  const manualAtelierProducts = resolveHomepageProductSelection(
+    homepageSettings.atelierProductSlugs,
+    products,
+  );
+  const { products: atelierProducts, hasSales } = manualAtelierProducts.length
+    ? { products: manualAtelierProducts, hasSales: false }
+    : bestSellingProducts(products, orders);
   const weeklyOffer = homepageSettings.weeklyOffer;
   const offerActive = isWeeklyOfferActive(weeklyOffer);
   const offerProduct = offerActive
@@ -286,7 +298,7 @@ export default async function Home() {
           </Link>
         </div>
         <div className="product-grid product-grid--homepage">
-          {bestSellers.map((product) => (
+          {atelierProducts.map((product) => (
             <ProductCard product={product} key={product.slug} />
           ))}
         </div>

@@ -1,4 +1,8 @@
 import type { Product, ProductVariant } from "./catalog";
+import {
+  normalizeCollectionSelections,
+  normalizeHomepageProductSlugs,
+} from "./homepage-product-selection";
 import { readStoreSetting, writeStoreSetting } from "./settings-repository";
 
 export type WeeklyOfferSettings = {
@@ -16,11 +20,15 @@ export type WeeklyOfferSettings = {
 
 export type HomepageSettings = {
   weeklyOffer: WeeklyOfferSettings;
+  collectionProductSlugs: Record<string, string[]>;
+  atelierProductSlugs: string[];
 };
 
 const SETTINGS_KEY = "homepage-settings";
 
 export const defaultHomepageSettings: HomepageSettings = {
+  collectionProductSlugs: {},
+  atelierProductSlugs: [],
   weeklyOffer: {
     enabled: false,
     productSlug: "bradut-alb-perlat",
@@ -66,6 +74,8 @@ export function normalizeHomepageSettings(value: unknown): HomepageSettings {
   const fallback = defaultHomepageSettings.weeklyOffer;
 
   return {
+    collectionProductSlugs: normalizeCollectionSelections(candidate.collectionProductSlugs),
+    atelierProductSlugs: normalizeHomepageProductSlugs(candidate.atelierProductSlugs),
     weeklyOffer: {
       enabled:
         typeof rawOffer.enabled === "boolean"
