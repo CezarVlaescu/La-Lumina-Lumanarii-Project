@@ -72,8 +72,7 @@ function Header({
             </span>
             <span className="announcement__extra">
               • Livrare gratuită de la{" "}
-              {freeShippingThreshold.toLocaleString("ro-RO")} lei · Ambalare
-              atentă pentru fiecare comandă
+              {freeShippingThreshold.toLocaleString("ro-RO")} lei · Folosiți codul CRACIUN25 la checkout pentru 25% reducere la lumânările de Crăciun
             </span>
           </>
         ) : (
@@ -83,7 +82,7 @@ function Header({
               {freeShippingThreshold.toLocaleString("ro-RO")} lei
             </span>
             <span className="announcement__extra">
-              • Ambalare atentă pentru fiecare comandă
+              • Folosiți codul CRACIUN25 la checkout pentru 25% reducere la lumânările de Crăciun
             </span>
           </>
         )}
