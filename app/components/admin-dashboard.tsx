@@ -21,6 +21,7 @@ import {
 } from "../lib/store-profile";
 import { AdminOrders } from "./admin-orders";
 import { AdminProducts } from "./admin-products";
+import { AdminPromotions } from "./admin-promotions";
 import { AdminShipping } from "./admin-shipping";
 import { AdminStoreProfile } from "./admin-store-profile";
 import { AdminContactMessages } from "./admin-contact-messages";
@@ -48,6 +49,7 @@ type AdminTab =
   | "orders"
   | "shipping"
   | "homepage"
+  | "promotions"
   | "hero"
   | "store"
   | "messages"
@@ -64,6 +66,7 @@ const tabLabels: Record<AdminTab, string> = {
   orders: "Comenzi",
   shipping: "Livrare",
   homepage: "Homepage",
+  promotions: "Reduceri",
   hero: "Hero & teme",
   store: "Date magazin",
   messages: "Mesaje",
@@ -285,6 +288,8 @@ export function AdminDashboard({
             onChange={setHeroSettings}
           />
         )}
+
+        {tab === "promotions" && <AdminPromotions products={products} />}
 
         {tab === "store" && (
           <AdminStoreProfile

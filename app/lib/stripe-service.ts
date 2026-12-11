@@ -8,6 +8,7 @@ import {
 } from "./order-repository";
 import { getRuntimeEnv } from "./runtime-env";
 import { shippingMethodLabels } from "./shipping";
+import { orderDiscountCents } from "./promotions";
 
 const STRIPE_CHECKOUT_TTL_SECONDS = 30 * 60;
 
@@ -90,13 +91,27 @@ export async function createStripeCheckoutSession(
     });
   }
 
-  return getStripeClient().checkout.sessions.create(
+  const stripe = getStripeClient();
+  const discountCents = orderDiscountCents(order);
+  const coupon = discountCents > 0 ? await stripe.coupons.create(
+    {
+      amount_off: discountCents,
+      currency: "ron",
+      duration: "once",
+      max_redemptions: 1,
+      name: "Reducere comandă",
+    },
+    { idempotencyKey: `lll-checkout-coupon-${order.id}` },
+  ) : null;
+
+  return stripe.checkout.sessions.create(
     {
       mode: "payment",
       payment_method_types: ["card"],
       customer_email: order.customerEmail,
       client_reference_id: order.id,
       line_items: lineItems,
+      ...(coupon ? { discounts: [{ coupon: coupon.id }] } : {}),
       locale: "ro",
       submit_type: "pay",
       success_url: `${successUrl}?session_id={CHECKOUT_SESSION_ID}`,

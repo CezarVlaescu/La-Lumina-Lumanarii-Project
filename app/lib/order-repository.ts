@@ -6,6 +6,7 @@ import {
   storeOrders,
 } from "../../db/schema";
 import {
+  getProductCompareAtPrice,
   getProductPrice,
   getProductScentIds,
   getProductStock,
@@ -45,6 +46,8 @@ import {
   shippingCostCents,
 } from "./shipping";
 import { getShippingSettings } from "./shipping-repository";
+import { automaticPromotionFor, quotePromotion } from "./promotions";
+import { getPromotionSettings } from "./promotions-repository";
 
 type OrderRow = typeof storeOrders.$inferSelect;
 type OrderItemRow = typeof storeOrderItems.$inferSelect;
@@ -65,6 +68,7 @@ type AuthoritativeLine = {
   quantity: number;
   currentStock: number;
   trackInventory: boolean;
+  couponEligible: boolean;
   customization?: CandleCustomizationDetails;
 };
 
@@ -294,14 +298,14 @@ export async function getOrderByCheckoutAttempt(checkoutAttemptId: string) {
   return row ? getAdminOrder(row.id) : null;
 }
 
-async function authoritativeLines(input: CheckoutInput) {
+async function authoritativeLines(input: Pick<CheckoutInput, "lines">, promotions: Awaited<ReturnType<typeof getPromotionSettings>>) {
   const [adminProducts, homepageSettings, customizerSettings] = await Promise.all([
     getAdminProducts(),
     getHomepageSettings(),
     getCandleCustomizerSettings(),
   ]);
   const products = adminProducts.map((product) =>
-    applyWeeklyOfferToProduct(product, homepageSettings.weeklyOffer),
+    automaticPromotionFor(applyWeeklyOfferToProduct(product, homepageSettings.weeklyOffer), promotions),
   );
   const grouped = new Map<
     string,
@@ -373,6 +377,7 @@ async function authoritativeLines(input: CheckoutInput) {
         quantity: requested.quantity,
         currentStock: 99,
         trackInventory: false,
+        couponEligible: false,
         customization,
       });
       continue;
@@ -432,6 +437,7 @@ async function authoritativeLines(input: CheckoutInput) {
       quantity: requested.quantity,
       currentStock,
       trackInventory: true,
+      couponEligible: (getProductCompareAtPrice(product, requested.variantId) ?? 0) <= price,
     });
   }
 
@@ -440,6 +446,11 @@ async function authoritativeLines(input: CheckoutInput) {
     throw new Error("Comanda depășește numărul maxim de produse.");
   }
   return lines;
+}
+
+export async function quoteOrderPromotion(code: string, lines: CheckoutInput["lines"]) {
+  const promotions = await getPromotionSettings();
+  return quotePromotion(promotions, code, await authoritativeLines({ lines }, promotions));
 }
 
 export async function createOrder(input: CheckoutInput) {
@@ -457,7 +468,8 @@ export async function createOrder(input: CheckoutInput) {
     return checkoutResult(existing, true);
   }
 
-  const lines = await authoritativeLines(input);
+  const promotions = await getPromotionSettings();
+  const lines = await authoritativeLines(input, promotions);
   const subtotalCents = lines.reduce(
     (sum, line) => sum + line.unitPriceCents * line.quantity,
     0,
@@ -476,7 +488,16 @@ export async function createOrder(input: CheckoutInput) {
     input.shippingMethod,
     shippingSettings,
   );
-  const totalCents = subtotalCents + shippingCents;
+  const discountCents = input.promoCode ? quotePromotion(promotions, input.promoCode, lines).discountCents : 0;
+  const totalCents = subtotalCents + shippingCents - discountCents;
+  if (input.expectedTotalCents !== undefined && input.expectedTotalCents !== totalCents) {
+    throw new Error("Totalul sau reducerea s-a schimbat. Verifică din nou coșul înainte să plasezi comanda.");
+  }
+  const shippingDescription = input.shippingMethod === "sameday_easybox" ? "Easybox" : "livrare la adresă";
+  const orderNote = (input.paymentMethod === "stripe"
+    ? `Comandă inițiată cu plata online prin Stripe · ${shippingDescription}.`
+    : `Comandă plasată cu plata ramburs · ${shippingDescription}.`)
+    + (input.promoCode ? ` Cod de reducere: ${input.promoCode}.` : "");
   const now = new Date().toISOString();
   const orderId = crypto.randomUUID();
   const orderNumber = generateOrderNumber();
@@ -533,18 +554,7 @@ export async function createOrder(input: CheckoutInput) {
           })),
           history: {
             id: crypto.randomUUID(),
-            note:
-              input.paymentMethod === "stripe"
-                ? `Comandă inițiată cu plata online prin Stripe · ${
-                    input.shippingMethod === "sameday_easybox"
-                      ? "Easybox"
-                      : "livrare la adresă"
-                  }.`
-                : `Comandă plasată cu plata ramburs · ${
-                    input.shippingMethod === "sameday_easybox"
-                      ? "Easybox"
-                      : "livrare la adresă"
-                  }.`,
+            note: orderNote,
           },
         },
       });
@@ -710,9 +720,7 @@ export async function createOrder(input: CheckoutInput) {
       .bind(
         crypto.randomUUID(),
         orderId,
-        input.paymentMethod === "stripe"
-          ? `Comandă inițiată cu plata online prin Stripe · ${input.shippingMethod === "sameday_easybox" ? "Easybox" : "livrare la adresă"}.`
-          : `Comandă plasată cu plata ramburs · ${input.shippingMethod === "sameday_easybox" ? "Easybox" : "livrare la adresă"}.`,
+        orderNote,
         now,
       ),
   );

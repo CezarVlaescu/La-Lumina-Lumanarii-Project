@@ -17,6 +17,8 @@ import {
 } from "../lib/shipping";
 import { getCartLineId, getCartLineUnitPrice, useStore } from "./store-provider";
 import type { AccountCheckoutDefaults } from "../lib/account-types";
+import { cents } from "../lib/promotions";
+import { CartPromoCode, useCartPromoCode } from "./cart-promo-code";
 import {
   clearValidationMessage,
   setRomanianValidationMessage,
@@ -53,7 +55,11 @@ export function CheckoutForm({
     useState<ShippingMethod>("sameday_address");
   const checkoutAttemptId = useRef("");
   const errorRef = useRef<HTMLParagraphElement>(null);
-  const shipping = shippingCost(subtotal, shippingMethod, shippingSettings);
+  const promo = useCartPromoCode();
+  const currentSubtotal = promo.quote ? promo.quote.subtotalCents / 100 : subtotal;
+  const shipping = shippingCost(currentSubtotal, shippingMethod, shippingSettings);
+  const totalCents = cents(currentSubtotal) + cents(shipping) - (promo.quote?.discountCents ?? 0);
+  const pricesChanged = Boolean(promo.quote && promo.quote.subtotalCents !== cents(subtotal));
 
   useEffect(() => {
     if (!error) return;
@@ -77,6 +83,14 @@ export function CheckoutForm({
 
   async function submitOrder(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pricesChanged) {
+      showError("Prețurile s-au actualizat. Reîncarcă pagina înainte de a comanda.");
+      return;
+    }
+    if (promo.code && !promo.quote) {
+      showError("Verifică sau elimină codul de reducere înainte de a comanda.");
+      return;
+    }
     if (!validateFormInRomanian(event.currentTarget)) return;
     if (submitting) return;
 
@@ -113,6 +127,8 @@ export function CheckoutForm({
           country: "România",
           note: form.get("note"),
           acceptsTerms: form.get("acceptsTerms") === "yes",
+          promoCode: promo.code || undefined,
+          expectedTotalCents: totalCents,
           lines: lines.map(({ product, variantId, scentId, quantity, customization }) => ({
             productSlug: product.slug,
             variantId,
@@ -514,18 +530,21 @@ export function CheckoutForm({
             );
           })}
         </div>
+        <CartPromoCode promo={promo} disabled={submitting} />
+        {pricesChanged && <p role="alert">Prețurile s-au actualizat. Reîncarcă pagina înainte de a comanda.</p>}
         <div className="checkout-totals">
-          <div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
+          <div><span>Subtotal</span><strong>{formatPrice(currentSubtotal)}</strong></div>
+          {promo.quote && <div><span>Reducere</span><strong>−{formatPrice(promo.quote.discountCents / 100)}</strong></div>}
           <div>
             <span>{shippingMethodLabels[shippingMethod]}</span>
             <strong>{shipping ? formatPrice(shipping) : "Gratuită"}</strong>
           </div>
-          <div><span>Total</span><strong>{formatPrice(subtotal + shipping)}</strong></div>
+          <div><span>Total</span><strong>{formatPrice(totalCents / 100)}</strong></div>
         </div>
         <button
           className="button button--primary button--full"
           type="submit"
-          disabled={submitting}
+          disabled={submitting || pricesChanged || Boolean(promo.code && !promo.quote)}
           aria-describedby="checkout-submit-note"
         >
           {submitting && <span className="checkout-button-spinner" aria-hidden="true" />}

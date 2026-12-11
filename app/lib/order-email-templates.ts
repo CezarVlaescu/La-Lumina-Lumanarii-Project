@@ -51,6 +51,7 @@ function itemRows(order: AdminOrder) {
 }
 
 function totals(order: AdminOrder) {
+  const discount = Math.max(0, Math.round((order.subtotal + order.shipping - order.total) * 100)) / 100;
   const totalLabel =
     order.paymentMethod === "stripe" ? "Total plătit" : "Total ramburs";
   return `
@@ -59,6 +60,10 @@ function totals(order: AdminOrder) {
         <td style="padding:5px 0;color:#95878e;font-size:13px">Subtotal</td>
         <td align="right" style="padding:5px 0;color:#d8cdc3;font-size:13px">${escapeHtml(money(order.subtotal))}</td>
       </tr>
+      ${discount > 0 ? `<tr>
+        <td style="padding:5px 0;color:#95878e;font-size:13px">Reducere</td>
+        <td align="right" style="padding:5px 0;color:#d8cdc3;font-size:13px">−${escapeHtml(money(discount))}</td>
+      </tr>` : ""}
       <tr>
         <td style="padding:5px 0;color:#95878e;font-size:13px">Livrare</td>
         <td align="right" style="padding:5px 0;color:#d8cdc3;font-size:13px">${order.shipping ? escapeHtml(money(order.shipping)) : "Gratuită"}</td>

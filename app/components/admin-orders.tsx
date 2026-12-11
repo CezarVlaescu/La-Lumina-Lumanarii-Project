@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { formatPrice } from "../lib/catalog";
+import { orderDiscountCents } from "../lib/promotions";
 import {
   orderStatusLabels,
   orderStatuses,
@@ -495,6 +496,7 @@ export function AdminOrders({ orders, onChange }: AdminOrdersProps) {
 
               <div className="admin-order-totals">
                 <span>Subtotal <strong>{formatPrice(selectedOrder.subtotal)}</strong></span>
+                {orderDiscountCents(selectedOrder) > 0 && <span>Reducere <strong>−{formatPrice(orderDiscountCents(selectedOrder) / 100)}</strong></span>}
                 <span>
                   {shippingMethodLabels[selectedOrder.shippingMethod]}{" "}
                   <strong>

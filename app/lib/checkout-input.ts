@@ -5,6 +5,7 @@ import type {
   ShippingMethod,
 } from "./order-types";
 import type { CandleCustomization } from "./candle-customizer";
+import { normalizePromoCode } from "./promotions";
 
 function requiredText(value: unknown, label: string, maxLength: number) {
   if (typeof value !== "string" || !value.trim()) {
@@ -31,7 +32,7 @@ function optionalText(
   return result;
 }
 
-function parseLines(value: unknown): OrderLineInput[] {
+export function parseLines(value: unknown): OrderLineInput[] {
   if (!Array.isArray(value) || value.length === 0) {
     throw new Error("Coșul este gol.");
   }
@@ -171,6 +172,13 @@ export function parseCheckoutInput(value: unknown): CheckoutInput {
     throw new Error("Sesiunea checkout-ului nu este validă.");
   }
 
+  const promoCode = normalizePromoCode(candidate.promoCode);
+  if (candidate.promoCode !== undefined && !promoCode) throw new Error("Codul de reducere nu este valid.");
+  const expectedTotalCents = candidate.expectedTotalCents;
+  if ((expectedTotalCents !== undefined || promoCode) && (
+    typeof expectedTotalCents !== "number" || !Number.isSafeInteger(expectedTotalCents) || expectedTotalCents <= 0
+  )) throw new Error("Totalul afișat nu este valid. Reîncarcă pagina înainte de a comanda.");
+
   return {
     checkoutAttemptId,
     paymentMethod,
@@ -192,6 +200,8 @@ export function parseCheckoutInput(value: unknown): CheckoutInput {
     country: "România",
     note: optionalText(candidate.note, 800),
     acceptsTerms: true,
+    promoCode: promoCode || undefined,
+    expectedTotalCents: typeof expectedTotalCents === "number" ? expectedTotalCents : undefined,
     lines: parseLines(candidate.lines),
   };
 }

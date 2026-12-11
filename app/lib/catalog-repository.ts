@@ -8,6 +8,8 @@ import {
   type ProductStatus,
 } from "./catalog";
 import { getRuntimeEnv } from "./runtime-env";
+import { automaticPromotionFor } from "./promotions";
+import { getPromotionSettings } from "./promotions-repository";
 import {
   applyWeeklyOfferToProduct,
   getHomepageSettings,
@@ -182,9 +184,10 @@ export async function getAdminProducts(): Promise<ManagedProduct[]> {
 }
 
 export async function getStoreProducts(): Promise<Product[]> {
-  const [products, homepageSettings] = await Promise.all([
+  const [products, homepageSettings, promotions] = await Promise.all([
     getAdminProducts(),
     getHomepageSettings(),
+    getPromotionSettings(),
   ]);
   return products
     .filter(
@@ -195,10 +198,7 @@ export async function getStoreProducts(): Promise<Product[]> {
     .map(({ managed: _managed, updatedAt: _updatedAt, ...product }) => {
       void _managed;
       void _updatedAt;
-      return applyWeeklyOfferToProduct(
-        product,
-        homepageSettings.weeklyOffer,
-      );
+      return automaticPromotionFor(applyWeeklyOfferToProduct(product, homepageSettings.weeklyOffer), promotions);
     });
 }
 

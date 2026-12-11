@@ -17,6 +17,7 @@ import {
   type CandleCustomizationDetails,
   type CandleCustomizerSettings,
 } from "../lib/candle-customizer";
+import { normalizePromoCode } from "../lib/promotions";
 
 export type CartLine = {
   product: Product;
@@ -36,6 +37,8 @@ type StoreContextValue = {
   cartNotice: string;
   itemCount: number;
   subtotal: number;
+  promoCode: string;
+  setPromoCode: (code: string) => void;
   setCartOpen: (value: boolean) => void;
   dismissCartNotice: () => void;
   addProduct: (
@@ -189,11 +192,13 @@ export function StoreProvider({
   const [cartOpen, setCartOpen] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [cartNotice, setCartNotice] = useState("");
+  const [promoCode, setPromoCode] = useState("");
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       try {
         setLines(readStoredCart(products, customizerSettings));
+        setPromoCode(normalizePromoCode(window.sessionStorage.getItem("lll-promo-code")));
       } catch {
         // A blocked or invalid storage area should never block shopping.
       } finally {
@@ -253,6 +258,15 @@ export function StoreProvider({
           line.unitPrice * line.quantity,
         0,
       ),
+      promoCode,
+      setPromoCode: (code) => {
+        const normalized = normalizePromoCode(code);
+        setPromoCode(normalized);
+        try {
+          if (normalized) window.sessionStorage.setItem("lll-promo-code", normalized);
+          else window.sessionStorage.removeItem("lll-promo-code");
+        } catch { /* The cart also works with storage blocked. */ }
+      },
       setCartOpen,
       dismissCartNotice: () => setCartNotice(""),
       addProduct: (
@@ -440,9 +454,11 @@ export function StoreProvider({
       clearCart: () => {
         setLines([]);
         setCartNotice("");
+        setPromoCode("");
+        try { window.sessionStorage.removeItem("lll-promo-code"); } catch { /* Storage is optional. */ }
       },
     }),
-    [cartNotice, cartOpen, customizerSettings, hydrated, lines],
+    [cartNotice, cartOpen, customizerSettings, hydrated, lines, promoCode],
   );
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;

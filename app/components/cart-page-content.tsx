@@ -17,6 +17,7 @@ import {
   getCartLineUnitPrice,
   useStore,
 } from "./store-provider";
+import { CartPromoCode, useCartPromoCode } from "./cart-promo-code";
 
 export function CartPageContent({
   shippingSettings,
@@ -31,19 +32,22 @@ export function CartPageContent({
     subtotal,
     updateQuantity,
   } = useStore();
+  const promo = useCartPromoCode();
+  const currentSubtotal = promo.quote ? promo.quote.subtotalCents / 100 : subtotal;
+  const discount = (promo.quote?.discountCents ?? 0) / 100;
   const shipping = shippingCost(
-    subtotal,
+    currentSubtotal,
     "sameday_address",
     shippingSettings,
   );
   const amountUntilFreeShipping = Math.max(
-    shippingSettings.freeShippingThreshold - subtotal,
+    shippingSettings.freeShippingThreshold - currentSubtotal,
     0,
   );
   const shippingProgress = Math.min(
     100,
     Math.round(
-      (subtotal / Math.max(shippingSettings.freeShippingThreshold, 1)) * 100,
+      (currentSubtotal / Math.max(shippingSettings.freeShippingThreshold, 1)) * 100,
     ),
   );
 
@@ -159,9 +163,11 @@ export function CartPageContent({
       <aside className="order-summary">
         <p className="eyebrow">Rezumat</p>
         <h2>Comanda ta</h2>
-        <div><span>Subtotal</span><strong>{formatPrice(subtotal)}</strong></div>
+        <CartPromoCode promo={promo} />
+        <div><span>Subtotal</span><strong>{formatPrice(currentSubtotal)}</strong></div>
+        {discount > 0 && <div><span>Reducere</span><strong>−{formatPrice(discount)}</strong></div>}
         <div><span>Livrare</span><strong>{shipping ? formatPrice(shipping) : "Gratuită"}</strong></div>
-        <div className="order-summary__total"><span>Total</span><strong>{formatPrice(subtotal + shipping)}</strong></div>
+        <div className="order-summary__total"><span>Total</span><strong>{formatPrice((Math.round(currentSubtotal * 100) + Math.round(shipping * 100) - Math.round(discount * 100)) / 100)}</strong></div>
         <div className="shipping-progress" aria-label={`Progres livrare gratuită: ${shippingProgress}%`}>
           <span>
             {amountUntilFreeShipping > 0

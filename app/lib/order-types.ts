@@ -78,6 +78,8 @@ export type CheckoutInput = {
   country: "România";
   note?: string;
   acceptsTerms: boolean;
+  promoCode?: string;
+  expectedTotalCents?: number;
   lines: OrderLineInput[];
 };
 
